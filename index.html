@@ -5,88 +5,176 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tejas Translator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@700;800&family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Arabic:wght@500;700&family=Noto+Sans+Khmer:wght@500;700&display=swap">
 <style>
-  * { box-sizing: border-box; }
-  body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background: #f3f5f9; color: #16202e; }
-  header { background: #1f3a5f; color: #fff; padding: 20px 16px; text-align: center; }
-  header h1 { margin: 0; font-size: 1.9rem; }
-  header p { margin: 6px 0 0; opacity: .85; }
-  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
-  textarea { width: 100%; min-height: 100px; padding: 14px; font: inherit; font-size: 1.3rem; border: 2px solid #b8c4d6; border-radius: 10px; resize: vertical; }
-  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 18px; }
-  button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 20px; background: #1f6feb; color: #fff; }
-  button.secondary { background: #dde4ee; color: #16202e; }
-  button.small { padding: 5px 12px; font-size: .85rem; }
-  #status { color: #55647a; }
-  #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-  .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.1); display: flex; flex-direction: column; gap: 8px; }
-  .card h2 { margin: 0; font-size: 1rem; color: #1f3a5f; }
-  .result { font-size: 1.5rem; line-height: 1.6; min-height: 2.4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .back { font-size: .9rem; color: #55647a; white-space: pre-wrap; }
-  .actions { margin-top: auto; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-  .actions a { font-size: .85rem; color: #1f6feb; }
+  :root { --scale: 1; --ink: #0b1220; --muted: #475569; --navy: #0f1b3d; }
+  * { box-sizing: border-box; margin: 0; }
+  body { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+         font-family: "Noto Sans", "Noto Sans Arabic", "Noto Sans Khmer", system-ui, sans-serif;
+         background: #e8edf7; color: var(--ink); }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; padding: 14px 20px;
+           background: linear-gradient(110deg, var(--navy), #27358f 60%, #5b2a9d); color: #fff; }
+  .brand h1 { font-family: Sora, "Segoe UI", sans-serif; font-weight: 800; font-size: 1.65rem; letter-spacing: -.5px; white-space: nowrap; }
+  .brand h1 span { color: #ffc933; }
+  .brand p { font-size: .85rem; font-weight: 600; opacity: .8; }
+  textarea { flex: 1 1 380px; height: 76px; padding: 12px 16px; font: 600 1.5rem/1.35 "Noto Sans", system-ui, sans-serif;
+             color: var(--ink); background: #fff; border: 3px solid transparent; border-radius: 14px; resize: vertical; }
+  textarea:focus { outline: 0; border-color: #ffc933; }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button { font: 700 1rem "Noto Sans", system-ui, sans-serif; cursor: pointer; border: 0; border-radius: 10px; padding: 11px 16px;
+           background: rgba(255,255,255,.16); color: #fff; }
+  button:hover { filter: brightness(1.12); }
+  button:focus-visible, a:focus-visible, .card:focus-visible { outline: 3px solid #ffc933; outline-offset: 2px; }
+  #go { background: #ffc933; color: var(--navy); font-size: 1.15rem; padding: 13px 26px; }
+  #status { padding: 6px 20px; font-weight: 600; color: var(--muted); font-size: .9rem; }
+  main { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr);
+         gap: 12px; padding: 0 20px 12px; }
+  .card { --c: #2563eb; display: flex; flex-direction: column; min-width: 0; background: #fff; border-radius: 16px;
+          border-top: 7px solid var(--c); padding: 10px 16px 12px; box-shadow: 0 3px 12px rgba(15,27,61,.1); cursor: zoom-in; }
+  .card.source { background: var(--navy); color: #fff; --c: #ffc933; }
+  .head { display: flex; align-items: center; gap: 6px; }
+  h2 { flex: 1; min-width: 0; font-size: 1.05rem; font-weight: 700; color: var(--c); }
+  .icon { background: #eef1f8; color: var(--muted); font-size: .8rem; padding: 3px 8px; text-decoration: none; border-radius: 7px; }
+  .source .icon { display: none; }
+  .result { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 6px 0;
+            font-size: calc(clamp(1.2rem, 1.75vw, 2.2rem) * var(--scale)); font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+  .back { font-size: calc(.85rem * var(--scale)); line-height: 1.35; color: var(--muted); }
+  body.noback .back { display: none; }
   .error { color: #b42318; font-size: 1rem; }
-  footer { max-width: 1100px; margin: 0 auto; padding: 8px 16px 30px; color: #55647a; font-size: .85rem; }
+  footer { padding: 0 20px 10px; color: var(--muted); font-size: .75rem; }
+
+  dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; border: 0; padding: 3vh 5vw; background: #fff; color: var(--ink); }
+  dialog[open] { display: flex; flex-direction: column; gap: 2vh; }
+  dialog h3 { font: 800 clamp(1.6rem, 3vw, 3rem) Sora, "Noto Sans", "Noto Sans Arabic", "Noto Sans Khmer", sans-serif; color: var(--c); }
+  #bigSource { font-size: clamp(1.1rem, 2vw, 2rem); color: var(--muted); border-left: 6px solid #ffc933; padding-left: 16px; }
+  #bigText { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; justify-content: safe center; text-align: center;
+             font-weight: 700; line-height: 1.5; overflow-wrap: anywhere; }
+  dialog nav { display: flex; justify-content: center; gap: 14px; }
+  dialog nav button { background: var(--navy); font-size: 1.2rem; }
+
+  @media (max-width: 1500px) {
+    header { gap: 10px 14px; padding: 12px 14px; }
+    textarea { flex-basis: 240px; font-size: 1.15rem; }
+    .tools { gap: 5px; }
+    button { font-size: .85rem; padding: 9px 9px; }
+    #go { font-size: .95rem; padding: 11px 14px; }
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: repeat(3, minmax(0, 1fr)); } .result { font-size: calc(1.35rem * var(--scale)); } }
+  @media (max-width: 800px)  { main { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 560px)  { main { grid-template-columns: minmax(0, 1fr); padding: 0 10px 10px; } textarea { flex-basis: 100%; } }
 </style>
 </head>
 <body>
 <header>
-  <h1>Tejas Translator</h1>
-  <p>Deutsch → 11 Sprachen</p>
-</header>
-<main>
-  <textarea id="input" maxlength="1000" placeholder="Schreiben Sie hier einen deutschen Satz …" aria-label="Deutscher Text" autofocus></textarea>
-  <div class="bar">
-    <button id="go">Übersetzen</button>
-    <button id="clear" class="secondary">Löschen</button>
-    <span id="status" role="status">Enter = Übersetzen · Umschalt+Enter = neue Zeile</span>
+  <div class="brand">
+    <h1>Tejas <span>Translator</span></h1>
+    <p>Deutsch → 11 Sprachen</p>
   </div>
-  <div id="cards"></div>
-</main>
-<footer>
-  Maschinelle Übersetzung mit Google Translate. Sie kann Fehler enthalten – unter jeder Übersetzung steht zur Kontrolle die Rückübersetzung ins Deutsche.
-  Der eingegebene Text wird an Google gesendet.
-</footer>
+  <textarea id="input" maxlength="1000" placeholder="Deutschen Satz hier eingeben …" aria-label="Deutscher Text" autofocus></textarea>
+  <div class="tools">
+    <button id="go">Übersetzen</button>
+    <button id="clear">Löschen</button>
+    <button id="smaller" title="Schrift kleiner">A−</button>
+    <button id="bigger" title="Schrift größer">A+</button>
+    <button id="backToggle" title="Rückübersetzung ein- oder ausblenden">Kontrolle</button>
+    <button id="full" title="Vollbild">⛶ Vollbild</button>
+  </div>
+</header>
+<div id="status" role="status">Enter = Übersetzen · Karte anklicken = groß zeigen</div>
+<main id="cards"></main>
+<footer>Maschinelle Übersetzung mit Google Translate, Fehler sind möglich. Die kleine Zeile ist die Rückübersetzung zur Kontrolle. Der Text wird an Google gesendet.</footer>
+
+<dialog id="big" aria-labelledby="bigName">
+  <h3 id="bigName"></h3>
+  <p id="bigSource"></p>
+  <div id="bigText"></div>
+  <nav>
+    <button id="prev">← Zurück</button>
+    <button id="close">Schließen (Esc)</button>
+    <button id="next">Weiter →</button>
+  </nav>
+</dialog>
+
 <script>
 const LANGS = [
-  ["sq", "Albanisch · Shqip"],
-  ["bg", "Bulgarisch · Български"],
-  ["sr", "Serbisch · Српски"],
-  ["ar", "Arabisch · العربية"],
-  ["hu", "Ungarisch · Magyar"],
-  ["vi", "Vietnamesisch · Tiếng Việt"],
-  ["km", "Khmer · ខ្មែរ"],
-  ["en", "Englisch · English"],
-  ["tr", "Türkisch · Türkçe"],
-  ["ru", "Russisch · Русский"],
-  ["uk", "Ukrainisch · Українська"]
+  ["sq", "Albanisch · Shqip", "#c81e1e"],
+  ["bg", "Bulgarisch · Български", "#047857"],
+  ["sr", "Serbisch · Српски", "#1d4ed8"],
+  ["ar", "Arabisch · العربية", "#0f766e"],
+  ["hu", "Ungarisch · Magyar", "#b45309"],
+  ["vi", "Vietnamesisch · Tiếng Việt", "#be123c"],
+  ["km", "Khmer · ខ្មែរ", "#6d28d9"],
+  ["en", "Englisch · English", "#1e40af"],
+  ["tr", "Türkisch · Türkçe", "#b91c1c"],
+  ["ru", "Russisch · Русский", "#0369a1"],
+  ["uk", "Ukrainisch · Українська", "#a16207"]
 ];
 
-const input = document.getElementById("input");
-const statusEl = document.getElementById("status");
-const cards = {};
-let run = 0;
+const $ = id => document.getElementById(id);
+const input = $("input"), statusEl = $("status"), big = $("big");
+const cards = [];
+let run = 0, shown = 0;
 
-for (const [code, name] of LANGS) {
-  const card = document.createElement("section");
-  card.className = "card";
-  card.innerHTML = '<h2></h2><div class="result"></div><div class="back"></div>' +
-    '<div class="actions"><button class="small secondary">Kopieren</button>' +
-    '<a target="_blank" rel="noopener">In Google Translate öffnen</a></div>';
-  card.querySelector("h2").textContent = name;
-  const result = card.querySelector(".result");
-  result.lang = code;
-  result.dir = code === "ar" ? "rtl" : "ltr";
-  const copy = card.querySelector("button");
+function addCard(code, name, color) {
+  const el = document.createElement("section");
+  el.className = "card";
+  el.tabIndex = 0;
+  el.style.setProperty("--c", color);
+  el.innerHTML = '<div class="head"><h2></h2><button class="icon" title="Kopieren">⧉</button>' +
+    '<a class="icon" target="_blank" rel="noopener" title="In Google Translate öffnen">↗</a></div>' +
+    '<div class="result" dir="auto"></div><div class="back"></div>';
+  el.querySelector("h2").textContent = name;
+  const card = { code, name, color, el, result: el.querySelector(".result"), back: el.querySelector(".back"), link: el.querySelector("a") };
+  card.result.lang = code;
+  const copy = el.querySelector("button");
   copy.onclick = async () => {
-    if (!result.dataset.text) return;
-    await navigator.clipboard.writeText(result.dataset.text);
-    copy.textContent = "Kopiert ✓";
-    setTimeout(() => copy.textContent = "Kopieren", 1500);
+    if (!card.text) return;
+    await navigator.clipboard.writeText(card.text);
+    copy.textContent = "✓";
+    setTimeout(() => copy.textContent = "⧉", 1500);
   };
-  document.getElementById("cards").appendChild(card);
-  cards[code] = { result, back: card.querySelector(".back"), link: card.querySelector("a") };
+  const index = cards.push(card) - 1;
+  el.onclick = e => { if (!e.target.closest("button, a")) enlarge(index); };
+  el.onkeydown = e => { if (e.key === "Enter" && e.target === el) { e.preventDefault(); enlarge(index); } };
+  $("cards").appendChild(el);
 }
+
+addCard("de", "Deutsch (Original)", "#ffc933");
+cards[0].el.classList.add("source");
+for (const lang of LANGS) addCard(...lang);
+
+function show(index) {
+  shown = index;
+  const card = cards[index];
+  const text = card.text || "";
+  big.style.setProperty("--c", card.code === "de" ? "#27358f" : card.color);
+  $("bigName").textContent = card.name;
+  $("bigSource").textContent = card.code === "de" ? "" : cards[0].text || "";
+  $("bigSource").hidden = !$("bigSource").textContent;
+  $("bigText").textContent = text;
+  $("bigText").lang = card.code;
+  $("bigText").dir = card.code === "ar" ? "rtl" : "ltr";
+  // Longer sentences get smaller letters so they still fit on the projector.
+  const size = text.length < 60 ? 7 : text.length < 150 ? 5 : text.length < 350 ? 3.6 : 2.6;
+  $("bigText").style.fontSize = "max(1.6rem, " + size + "vw)";
+}
+
+function enlarge(index) {
+  if (!cards[index].text) return;
+  show(index);
+  big.showModal();
+}
+
+const step = by => show((shown + by + cards.length) % cards.length);
+$("prev").onclick = () => step(-1);
+$("next").onclick = () => step(1);
+$("close").onclick = () => big.close();
+big.addEventListener("keydown", e => {
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
 
 async function translate(text, from, to) {
   const url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t" +
@@ -98,10 +186,11 @@ async function translate(text, from, to) {
 }
 
 function reset() {
-  for (const card of Object.values(cards)) {
+  for (const card of cards) {
     card.result.textContent = card.back.textContent = "";
     card.result.classList.remove("error");
-    delete card.result.dataset.text;
+    card.result.dir = card.code === "ar" ? "rtl" : "ltr";
+    card.text = "";
     card.link.removeAttribute("href");
   }
 }
@@ -112,14 +201,14 @@ async function translateAll() {
   reset();
   if (!text) { statusEl.textContent = "Bitte zuerst einen Satz eingeben."; return; }
   statusEl.textContent = "Übersetze …";
+  cards[0].result.textContent = cards[0].text = text;
 
-  const results = await Promise.all(LANGS.map(async ([code]) => {
-    const card = cards[code];
+  const results = await Promise.all(cards.slice(1).map(async card => {
     card.result.textContent = "…";
-    card.link.href = "https://translate.google.com/?sl=de&tl=" + code + "&op=translate&text=" + encodeURIComponent(text);
+    card.link.href = "https://translate.google.com/?sl=de&tl=" + card.code + "&op=translate&text=" + encodeURIComponent(text);
     let translated;
     try {
-      translated = await translate(text, "de", code);
+      translated = await translate(text, "de", card.code);
     } catch (e) {
       if (current === run) {
         card.result.textContent = "Fehler – bitte noch einmal versuchen.";
@@ -128,10 +217,10 @@ async function translateAll() {
       return false;
     }
     if (current !== run) return true;
-    card.result.textContent = card.result.dataset.text = translated;
+    card.result.textContent = card.text = translated;
     try {
-      const back = await translate(translated, code, "de");
-      if (current === run) card.back.textContent = "Rückübersetzung: " + back;
+      const back = await translate(translated, card.code, "de");
+      if (current === run) card.back.textContent = "↩ " + back;
     } catch (e) {
       if (current === run) card.back.textContent = "Rückübersetzung nicht verfügbar.";
     }
@@ -140,15 +229,15 @@ async function translateAll() {
 
   if (current !== run) return;
   const failed = results.filter(ok => !ok).length;
-  statusEl.textContent = failed ? failed + " Übersetzung(en) fehlgeschlagen." : "Fertig.";
+  statusEl.textContent = failed ? failed + " Übersetzung(en) fehlgeschlagen." : "Fertig. Karte anklicken = groß zeigen.";
 }
 
-document.getElementById("go").onclick = translateAll;
-document.getElementById("clear").onclick = () => {
+$("go").onclick = translateAll;
+$("clear").onclick = () => {
   run++;
   input.value = "";
   reset();
-  statusEl.textContent = "";
+  statusEl.textContent = "Enter = Übersetzen · Karte anklicken = groß zeigen";
   input.focus();
 };
 input.addEventListener("keydown", e => {
@@ -157,6 +246,16 @@ input.addEventListener("keydown", e => {
     translateAll();
   }
 });
+
+let scale = 1;
+const resize = by => {
+  scale = Math.min(1.8, Math.max(0.7, scale + by));
+  document.documentElement.style.setProperty("--scale", scale);
+};
+$("smaller").onclick = () => resize(-0.1);
+$("bigger").onclick = () => resize(0.1);
+$("backToggle").onclick = () => document.body.classList.toggle("noback");
+$("full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 </script>
 </body>
 </html>
