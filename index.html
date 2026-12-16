@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tejas Translator</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, "Segoe UI", Arial, sans-serif; background: #f3f5f9; color: #16202e; }
+  header { background: #1f3a5f; color: #fff; padding: 20px 16px; text-align: center; }
+  header h1 { margin: 0; font-size: 1.9rem; }
+  header p { margin: 6px 0 0; opacity: .85; }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  textarea { width: 100%; min-height: 100px; padding: 14px; font: inherit; font-size: 1.3rem; border: 2px solid #b8c4d6; border-radius: 10px; resize: vertical; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0 18px; }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 8px; padding: 10px 20px; background: #1f6feb; color: #fff; }
+  button.secondary { background: #dde4ee; color: #16202e; }
+  button.small { padding: 5px 12px; font-size: .85rem; }
+  #status { color: #55647a; }
+  #cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+  .card { background: #fff; border-radius: 10px; padding: 14px; box-shadow: 0 1px 4px rgba(0,0,0,.1); display: flex; flex-direction: column; gap: 8px; }
+  .card h2 { margin: 0; font-size: 1rem; color: #1f3a5f; }
+  .result { font-size: 1.5rem; line-height: 1.6; min-height: 2.4rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .back { font-size: .9rem; color: #55647a; white-space: pre-wrap; }
+  .actions { margin-top: auto; display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+  .actions a { font-size: .85rem; color: #1f6feb; }
+  .error { color: #b42318; font-size: 1rem; }
+  footer { max-width: 1100px; margin: 0 auto; padding: 8px 16px 30px; color: #55647a; font-size: .85rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tejas Translator</h1>
+  <p>Deutsch → 11 Sprachen</p>
+</header>
+<main>
+  <textarea id="input" maxlength="1000" placeholder="Schreiben Sie hier einen deutschen Satz …" aria-label="Deutscher Text" autofocus></textarea>
+  <div class="bar">
+    <button id="go">Übersetzen</button>
+    <button id="clear" class="secondary">Löschen</button>
+    <span id="status" role="status">Enter = Übersetzen · Umschalt+Enter = neue Zeile</span>
+  </div>
+  <div id="cards"></div>
+</main>
+<footer>
+  Maschinelle Übersetzung mit Google Translate. Sie kann Fehler enthalten – unter jeder Übersetzung steht zur Kontrolle die Rückübersetzung ins Deutsche.
+  Der eingegebene Text wird an Google gesendet.
+</footer>
+<script>
+const LANGS = [
+  ["sq", "Albanisch · Shqip"],
+  ["bg", "Bulgarisch · Български"],
+  ["sr", "Serbisch · Српски"],
+  ["ar", "Arabisch · العربية"],
+  ["hu", "Ungarisch · Magyar"],
+  ["vi", "Vietnamesisch · Tiếng Việt"],
+  ["km", "Khmer · ខ្មែរ"],
+  ["en", "Englisch · English"],
+  ["tr", "Türkisch · Türkçe"],
+  ["ru", "Russisch · Русский"],
+  ["uk", "Ukrainisch · Українська"]
+];
+
+const input = document.getElementById("input");
+const statusEl = document.getElementById("status");
+const cards = {};
+let run = 0;
+
+for (const [code, name] of LANGS) {
+  const card = document.createElement("section");
+  card.className = "card";
+  card.innerHTML = '<h2></h2><div class="result"></div><div class="back"></div>' +
+    '<div class="actions"><button class="small secondary">Kopieren</button>' +
+    '<a target="_blank" rel="noopener">In Google Translate öffnen</a></div>';
+  card.querySelector("h2").textContent = name;
+  const result = card.querySelector(".result");
+  result.lang = code;
+  result.dir = code === "ar" ? "rtl" : "ltr";
+  const copy = card.querySelector("button");
+  copy.onclick = async () => {
+    if (!result.dataset.text) return;
+    await navigator.clipboard.writeText(result.dataset.text);
+    copy.textContent = "Kopiert ✓";
+    setTimeout(() => copy.textContent = "Kopieren", 1500);
+  };
+  document.getElementById("cards").appendChild(card);
+  cards[code] = { result, back: card.querySelector(".back"), link: card.querySelector("a") };
+}
+
+async function translate(text, from, to) {
+  const url = "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t" +
+    "&sl=" + from + "&tl=" + to + "&q=" + encodeURIComponent(text);
+  const response = await fetch(url);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  const data = await response.json();
+  return data[0].map(part => part[0]).join("");
+}
+
+function reset() {
+  for (const card of Object.values(cards)) {
+    card.result.textContent = card.back.textContent = "";
+    card.result.classList.remove("error");
+    delete card.result.dataset.text;
+    card.link.removeAttribute("href");
+  }
+}
+
+async function translateAll() {
+  const text = input.value.trim();
+  const current = ++run;
+  reset();
+  if (!text) { statusEl.textContent = "Bitte zuerst einen Satz eingeben."; return; }
+  statusEl.textContent = "Übersetze …";
+
+  const results = await Promise.all(LANGS.map(async ([code]) => {
+    const card = cards[code];
+    card.result.textContent = "…";
+    card.link.href = "https://translate.google.com/?sl=de&tl=" + code + "&op=translate&text=" + encodeURIComponent(text);
+    let translated;
+    try {
+      translated = await translate(text, "de", code);
+    } catch (e) {
+      if (current === run) {
+        card.result.textContent = "Fehler – bitte noch einmal versuchen.";
+        card.result.classList.add("error");
+      }
+      return false;
+    }
+    if (current !== run) return true;
+    card.result.textContent = card.result.dataset.text = translated;
+    try {
+      const back = await translate(translated, code, "de");
+      if (current === run) card.back.textContent = "Rückübersetzung: " + back;
+    } catch (e) {
+      if (current === run) card.back.textContent = "Rückübersetzung nicht verfügbar.";
+    }
+    return true;
+  }));
+
+  if (current !== run) return;
+  const failed = results.filter(ok => !ok).length;
+  statusEl.textContent = failed ? failed + " Übersetzung(en) fehlgeschlagen." : "Fertig.";
+}
+
+document.getElementById("go").onclick = translateAll;
+document.getElementById("clear").onclick = () => {
+  run++;
+  input.value = "";
+  reset();
+  statusEl.textContent = "";
+  input.focus();
+};
+input.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    translateAll();
+  }
+});
+</script>
+</body>
+</html>
